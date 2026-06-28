@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  PATIENT
+  DOCTOR
+  ADMIN
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  role      Role     @default(PATIENT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  patient   Patient?
+  doctor    Doctor?
+}
+
+model Patient {
+  id           String        @id @default(uuid())
+  firstName    String
+  lastName     String
+  phone        String?
+  birthDate    DateTime?
+  userId       String        @unique
+  user         User          @relation(fields: [userId], references: [id])
+  appointments Appointment[]
+}
+
+model Doctor {
+  id              String     @id @default(uuid())
+  firstName       String
+  lastName        String
+  phone           String?
+  specialty       String
+  bio             String?
+  photo           String?
+  languages       String[]
+  consultationFee Float?
+  userId          String     @unique
+  user            User       @relation(fields: [userId], references: [id])
+  cabinets        Cabinet[]
+  appointments    Appointment[]
+}
+
+model Cabinet {
+  id          String     @id @default(uuid())
+  name        String
+  address     String
+  city        String
+  postalCode  String?
+  governorate String
+  phone       String?
+  latitude    Float?
+  longitude   Float?
+  doctorId    String
+  doctor      Doctor     @relation(fields: [doctorId], references: [id])
+  schedules   Schedule[]
+  appointments Appointment[]
+}
+
+model Schedule {
+  id        String  @id @default(uuid())
+  dayOfWeek Int
+  startTime String
+  endTime   String
+  isOpen    Boolean @default(true)
+  cabinetId String
+  cabinet   Cabinet @relation(fields: [cabinetId], references: [id])
+}
+
+model Appointment {
+  id        String            @id @default(uuid())
+  date      DateTime
+  status    AppointmentStatus @default(PENDING)
+  notes     String?
+  patientId String
+  doctorId  String
+  cabinetId String
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  patient   Patient           @relation(fields: [patientId], references: [id])
+  doctor    Doctor            @relation(fields: [doctorId], references: [id])
+  cabinet   Cabinet           @relation(fields: [cabinetId], references: [id])
+}
